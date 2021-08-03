@@ -49,7 +49,7 @@ const defaultOptions = {
     kind: OptionKind.VIEWER + OptionKind.PREFERENCE
   },
   defaultUrl: {
-    value: "Resume Paul-Louis HERY.pdf",
+    value: "Resume Paul-Louis Hery.pdf",
     kind: OptionKind.VIEWER
   },
   defaultZoomValue: {
