@@ -32,6 +32,12 @@ pdfjs 2.9.359
     <link rel="stylesheet" href="viewer.css">
 
     <link rel="resource" type="application/l10n" href="locale/locale.properties">
+    <script>
+      // hard to zoom/read on iPhone
+      if (navigator.platform === 'iPhone') {
+        document.location.href = "/Resume Paul-Louis Hery.pdf";
+      }
+    </script>
     <script src="build/pdf.js"></script>
     <script src="viewer.js"></script>
 
