@@ -127,7 +127,7 @@ export const cv = {
     {
       name: 'Unfollow Monkey',
       url: 'https://unfollow-monkey.com',
-      dates: '2013 – 2021',
+      dates: '2013 – now',
       text: 'Tells you when you lose a Twitter follower. ==500,000 weekly users== at its peak.',
     },
     {
