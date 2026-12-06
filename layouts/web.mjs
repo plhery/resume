@@ -180,8 +180,9 @@ h2 + .item { margin-top: 0; }
 }
 `;
 
-// The page as one HTML string. pdf is the file name of the PDF next to it.
-export const page = (cv, { pdf }) => {
+// The page as one HTML string. pdf is the file name of the PDF next to it; card is the
+// link preview card: its path next to the page, its width and its height.
+export const page = (cv, { pdf, card }) => {
   const url = `${cv.links[0].url}/`;
   const title = `${cv.name}, ${cv.tagline}`;
   const description = plain(cv.summary);
@@ -215,9 +216,10 @@ export const page = (cv, { pdf }) => {
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="${url}og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="${url}${esc(card.path)}">
+<meta property="og:image:width" content="${card.width}">
+<meta property="og:image:height" content="${card.height}">
+<meta property="og:image:alt" content="The top of ${esc(cv.name)}’s CV">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/cv-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cv-sans-700.woff2" as="font" type="font/woff2" crossorigin>
