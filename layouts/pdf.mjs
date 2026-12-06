@@ -1,5 +1,6 @@
-// "Columns" (LaTeX): two columns under a plain header, one accent colour, employer logos.
+// The PDF (LaTeX): two columns under a plain header, one accent colour, employer logos.
 // Experience and education take the wide column; everything else sits in the narrow one.
+// The two columns are boxes that cannot break, so the CV has to fit on one page.
 import {
   tex as t,
   texInline as ti,
@@ -12,18 +13,18 @@ import {
   eduBlock,
   skillRows,
 } from '../lib/tex.mjs';
+import { theme } from '../lib/theme.mjs';
 
-// The accent is the only thing that differs between the colour editions.
-export const columns = (accent) => (cv) => {
+export const tex = (cv) => {
   const contact = contactRows(cv)
     .map(([icon, text]) => `\\mbox{{\\color{accent}${icon}}\\hspace{1.3mm}${text}}`)
     .join('\\hfill\n');
 
   return String.raw`${preamble(cv, 'left=13mm,right=13mm,top=11mm,bottom=7mm')}
-\definecolor{accent}{HTML}{${accent}}
-\definecolor{ink}{HTML}{22262B}
-\definecolor{soft}{HTML}{636A72}
-\definecolor{rule}{HTML}{D3D8DD}
+\definecolor{accent}{HTML}{${theme.accent}}
+\definecolor{ink}{HTML}{${theme.ink}}
+\definecolor{soft}{HTML}{${theme.soft}}
+\definecolor{rule}{HTML}{${theme.rule}}
 \colorlet{link}{accent}
 \setmainfont{Lato}[Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
 \newfontfamily\slab{RobotoSlab}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold]
@@ -35,7 +36,6 @@ export const columns = (accent) => (cv) => {
 \newcommand{\jobhead}[4]{{\fontsize{10.6}{12.8}\selectfont\textbf{#1}#2}\hfill{\sm\color{soft}#4}\par
   {\bfseries\color{accent}#3\par}\vspace{.5mm}}
 \newcommand{\when}[2]{\vspace{.9mm}{\bfseries #1, #2\par}}
-\newcommand{\cvtag}[1]{\tikz[baseline]\node[anchor=base,draw=rule,line width=.6pt,rounded corners=.7mm,inner xsep=1.4mm,inner ysep=.9mm,text height=1.6ex,text depth=.3ex]{#1};}
 
 \begin{document}\body\color{ink}\raggedright
 {\slab\bfseries\fontsize{27}{29}\selectfont ${t(cv.name)}\par}
@@ -57,7 +57,7 @@ ${eduBlock(cv.education[0], { box: '7.6mm', gap: '2.8mm' })}
 \end{minipage}\hfill
 \begin{minipage}[t]{62mm}\vspace{0pt}\raggedright
 \head{Side projects and open source}
-${[...cv.projects, cv.earlierProject].map((p) => projBlock(p, '2.6mm')).join('\n')}
+${cv.projects.map((p) => projBlock(p, '2.6mm')).join('\n')}
 \vspace{4.4mm}
 \head{Programming contests}
 ${contestBlocks(cv, '2mm')}
@@ -71,5 +71,3 @@ ${ti(cv.talk)}\par
 \end{document}
 `;
 };
-
-export const tex = columns('A3242B');

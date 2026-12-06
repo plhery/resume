@@ -1,103 +1,125 @@
-// node build.mjs [names]         -> dist/<name>.html or dist/<name>.tex
-// node build.mjs [names] --pdf   -> also dist/<name>.pdf and a PNG of each page
+// node build.mjs          -> dist/: the PDF to send yourself, with what private.json adds, and a picture of it
+// node build.mjs site     -> site/: the public page and PDF, as served at cv.plhery.com
+// node build.mjs images   -> assets/web/: the link preview card and the icons, photographed by Chrome
 //
-// A layout in variants/ exports one of:
-//   render(cv) -> { title, css, body }   HTML, printed to PDF by headless Chrome
-//   tex(cv)    -> string                 LaTeX, compiled by Tectonic (brew install tectonic)
-import { mkdirSync, writeFileSync, existsSync, cpSync, readdirSync, rmSync } from 'node:fs';
-import { execFileSync, spawnSync } from 'node:child_process';
+// The PDF is LaTeX compiled by Tectonic (brew install tectonic). Nothing else is needed
+// for the first two; the third needs Google Chrome and is only run when the card changes.
+import { mkdirSync, writeFileSync, readFileSync, cpSync, copyFileSync, rmSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { cv } from './content.mjs';
+import { dirname, join, relative } from 'node:path';
+import { cv, full } from './content.mjs';
+import { tex } from './layouts/pdf.mjs';
+import { page } from './layouts/web.mjs';
+import { card, icon } from './layouts/card.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
-const dist = join(root, 'dist');
-// Round three. Also buildable by name: columns-sage, columns-blue, and everything in variants/archive.
-const VARIANTS = ['columns', 'footer', 'banner', 'panel', 'sagebar', 'card'];
-const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const names = only.length ? only : VARIANTS;
-const pdf = process.argv.includes('--pdf');
+const at = (...parts) => join(root, ...parts);
+const shown = (file) => relative(root, file);
 
-// Shared HTML page frame: one A4 sheet, shown on a grey desk on screen, borderless in print.
-const frame = ({ title, css, body }) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
-<style>
-@page { size: A4; margin: 0; }
-html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; }
-.sheet { box-sizing: border-box; width: 210mm; min-height: 297mm; background: #fff; position: relative; }
-a { color: inherit; }
-@media screen {
-  body { background: #d5d8dc; padding: 24px 0; }
-  .sheet { margin: 0 auto; box-shadow: 0 2px 24px rgba(0, 0, 0, .18); }
+const PDF_NAME = `${cv.name.replace(/\s+/g, '-')}-CV.pdf`;
+// The address the PDF had on the former site. Links to it are still around, so it keeps working.
+const FORMER_PDF_NAME = 'Resume Paul-Louis Hery.pdf';
+
+// Compiles the CV to dir/cv.pdf and returns that path. Fails when it does not fit on one page.
+function compile(data, dir) {
+  mkdirSync(dir, { recursive: true });
+  cpSync(at('assets', 'logos'), join(dir, 'logos'), { recursive: true });
+  writeFileSync(join(dir, 'cv.tex'), tex(data));
+  const run = spawnSync('tectonic', ['-X', 'compile', join(dir, 'cv.tex'), '--outdir', dir, '--keep-logs'], { encoding: 'utf8' });
+  if (run.error) throw new Error(`Tectonic did not start (${run.error.code}). Install it with: brew install tectonic`);
+  if (run.status !== 0) {
+    const lines = `${run.stdout}${run.stderr}`.split('\n').filter((l) => l && !l.startsWith('note: downloading'));
+    throw new Error(`LaTeX did not compile:\n${lines.slice(-25).join('\n')}`);
+  }
+  // The two columns are boxes that cannot break. Too tall, they move to a second page or
+  // run off the bottom of the first; the log shows both.
+  const log = readFileSync(join(dir, 'cv.log'), 'utf8');
+  const pages = Number(log.match(/Output written on \S+ \((\d+) pages?/)?.[1]);
+  const out = join(dir, 'cv.pdf');
+  if (pages !== 1 || /Overfull \\vbox/.test(log)) {
+    throw new Error(`The CV no longer fits on one page. Shorten the content, then look at ${shown(out)}`);
+  }
+  return out;
 }
-@media print { .sheet { min-height: 0; } }
-${css}
-</style>
-</head>
-<body>
-${body}
-</body>
-</html>
-`;
 
-mkdirSync(dist, { recursive: true });
-cpSync(join(root, 'assets', 'logos'), join(dist, 'logos'), { recursive: true });
+// A fingerprint of what the pictures in assets/web/ show, kept next to them, so the site
+// build can tell when they are older than the content.
+const picturePages = () => [card(cv), icon(cv, { size: 96, rounded: true }), icon(cv, { size: 180, rounded: false })];
+const fingerprint = () => createHash('sha256').update(picturePages().join('\n')).digest('hex').slice(0, 16);
+const fingerprintFile = at('assets', 'web', 'made-from.txt');
 
-const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-let failed = false;
+function buildPdf() {
+  const out = at('dist', PDF_NAME);
+  copyFileSync(compile(full, at('dist', 'private')), out);
+  console.log(`${shown(out)}${full.phone ? '' : '  (no private.json: without the phone number)'}`);
+  const png = spawnSync('pdftoppm', ['-r', '130', '-png', '-singlefile', out, out.replace(/\.pdf$/, '')]);
+  if (png.status === 0) console.log(shown(out.replace(/\.pdf$/, '.png')));
+}
 
-for (const name of names) {
-  const file = existsSync(join(root, 'variants', `${name}.mjs`)) ? `./variants/${name}.mjs` : `./variants/archive/${name}.mjs`;
-  const mod = await import(file);
-  const out = join(dist, `${name}.pdf`);
+function buildSite() {
+  const pdf = compile(cv, at('dist', 'public'));
+  if (!existsSync(fingerprintFile) || readFileSync(fingerprintFile, 'utf8').trim() !== fingerprint()) {
+    throw new Error('The link preview card or the icon no longer matches the content. Run: node build.mjs images');
+  }
+  const out = at('site');
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out);
+  copyFileSync(pdf, join(out, PDF_NAME));
+  copyFileSync(pdf, join(out, FORMER_PDF_NAME));
+  cpSync(at('assets', 'logos'), join(out, 'logos'), { recursive: true });
+  cpSync(at('assets', 'fonts'), join(out, 'fonts'), { recursive: true });
+  for (const f of ['og.png', 'favicon.png', 'apple-touch-icon.png']) copyFileSync(at('assets', 'web', f), join(out, f));
+  writeFileSync(join(out, 'index.html'), page(cv, { pdf: PDF_NAME }));
+  console.log(`${shown(out)}/  index.html, ${PDF_NAME}`);
+}
 
-  if (mod.tex) {
-    writeFileSync(join(dist, `${name}.tex`), mod.tex(cv));
-    if (!pdf) {
-      console.log(`dist/${name}.tex`);
-      continue;
-    }
-    const run = spawnSync('tectonic', ['-X', 'compile', join(dist, `${name}.tex`), '--outdir', dist], { encoding: 'utf8' });
-    const log = `${run.stdout}${run.stderr}`.split('\n').filter((l) => !l.startsWith('note: downloading'));
-    if (run.status !== 0) {
-      failed = true;
-      console.log(`dist/${name}.tex  FAILED\n${log.slice(-25).join('\n')}`);
-      continue;
-    }
-    // A minipage cannot break across pages, so a column that is too tall runs off the sheet.
-    for (const l of log.filter((x) => /Overfull \\vbox|error/i.test(x))) console.log(`  ${l}`);
-  } else {
-    writeFileSync(join(dist, `${name}.html`), frame(mod.render(cv)));
-    if (!pdf) {
-      console.log(`dist/${name}.html`);
-      continue;
-    }
-    if (!existsSync(chrome)) throw new Error('Google Chrome not found');
-    execFileSync(
+function buildImages() {
+  const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  if (!existsSync(chrome)) throw new Error('Google Chrome not found. Set CHROME to its path.');
+  const work = at('dist', 'images');
+  mkdirSync(work, { recursive: true });
+  mkdirSync(at('assets', 'web'), { recursive: true });
+  cpSync(at('assets', 'logos'), join(work, 'logos'), { recursive: true });
+  cpSync(at('assets', 'fonts'), join(work, 'fonts'), { recursive: true });
+  const [cardPage, tabIcon, phoneIcon] = picturePages();
+  const shots = [
+    ['og.png', cardPage, 1200, 630],
+    ['favicon.png', tabIcon, 96, 96],
+    ['apple-touch-icon.png', phoneIcon, 180, 180],
+  ];
+  for (const [name, html, width, height] of shots) {
+    const source = join(work, name.replace(/\.png$/, '.html'));
+    writeFileSync(source, html);
+    const run = spawnSync(
       chrome,
       [
         '--headless=new',
         '--disable-gpu',
-        `--user-data-dir=${join(tmpdir(), 'cv-chrome-profile')}`,
-        '--no-pdf-header-footer',
+        '--hide-scrollbars',
+        '--force-device-scale-factor=1',
+        '--default-background-color=00000000',
+        `--user-data-dir=${join(work, 'chrome-profile')}`,
+        `--window-size=${width},${height}`,
         '--virtual-time-budget=4000',
-        `--print-to-pdf=${out}`,
-        pathToFileURL(join(dist, `${name}.html`)).href,
+        `--screenshot=${at('assets', 'web', name)}`,
+        pathToFileURL(source).href,
       ],
       { stdio: 'ignore' },
     );
+    if (run.status !== 0) throw new Error(`Chrome could not photograph ${name}`);
+    console.log(shown(at('assets', 'web', name)));
   }
-
-  for (const f of readdirSync(dist)) if (new RegExp(`^${name}-\\d+\\.png$`).test(f)) rmSync(join(dist, f));
-  execFileSync('pdftoppm', ['-r', '130', '-png', out, join(dist, name)]);
-  const pages = execFileSync('pdfinfo', [out]).toString().match(/Pages:\s+(\d+)/)[1];
-  console.log(`dist/${name}.pdf  ${pages} page${pages === '1' ? '' : 's  <-- overflows'}`);
+  writeFileSync(fingerprintFile, `${fingerprint()}\n`);
 }
 
-if (failed) process.exitCode = 1;
+const targets = { pdf: buildPdf, site: buildSite, images: buildImages };
+const target = process.argv[2] || 'pdf';
+try {
+  if (!targets[target]) throw new Error(`Unknown target "${target}". Use one of: ${Object.keys(targets).join(', ')}`);
+  targets[target]();
+} catch (e) {
+  console.error(e.message);
+  process.exitCode = 1;
+}
