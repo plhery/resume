@@ -20,6 +20,9 @@ if ! command -v tectonic >/dev/null 2>&1; then
   export PATH
 fi
 
+# MuPDF, which draws the link preview card from the PDF.
+npm ci --no-audit --no-fund
+
 # Tectonic downloads the LaTeX packages and fonts it needs on its first run, and keeps them here.
 export TECTONIC_CACHE_DIR="${TECTONIC_CACHE_DIR:-$HOME/.cache/tectonic}"
 

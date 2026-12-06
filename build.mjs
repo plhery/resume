@@ -1,9 +1,10 @@
 // node build.mjs          -> dist/: the PDF to send yourself, with what private.json adds, and a picture of it
 // node build.mjs site     -> site/: the public page and PDF, as served at cv.plhery.com
-// node build.mjs images   -> assets/web/: the link preview card and the icons, photographed by Chrome
+// node build.mjs images   -> assets/web/: the icons, photographed by Chrome
 //
-// The PDF is LaTeX compiled by Tectonic (brew install tectonic). Nothing else is needed
-// for the first two; the third needs Google Chrome and is only run when the card changes.
+// The PDF is LaTeX compiled by Tectonic (brew install tectonic). The site also needs
+// npm install, for the link preview card. The icons need Google Chrome, and are only made
+// again when the name or the accent colour changes.
 import { mkdirSync, writeFileSync, readFileSync, cpSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -12,7 +13,7 @@ import { dirname, join, relative } from 'node:path';
 import { cv, full } from './content.mjs';
 import { tex } from './layouts/pdf.mjs';
 import { page } from './layouts/web.mjs';
-import { card, icon } from './layouts/card.mjs';
+import { icon } from './layouts/icon.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const at = (...parts) => join(root, ...parts);
@@ -45,10 +46,10 @@ function compile(data, dir) {
   return out;
 }
 
-// A fingerprint of what the pictures in assets/web/ show, kept next to them, so the site
+// A fingerprint of what the icons in assets/web/ show, kept next to them, so the site
 // build can tell when they are older than the content.
-const picturePages = () => [card(cv), icon(cv, { size: 96, rounded: true }), icon(cv, { size: 180, rounded: false })];
-const fingerprint = () => createHash('sha256').update(picturePages().join('\n')).digest('hex').slice(0, 16);
+const iconPages = () => [icon(cv, { size: 96, rounded: true }), icon(cv, { size: 180, rounded: false })];
+const fingerprint = () => createHash('sha256').update(iconPages().join('\n')).digest('hex').slice(0, 16);
 const fingerprintFile = at('assets', 'web', 'made-from.txt');
 
 function buildPdf() {
@@ -59,11 +60,19 @@ function buildPdf() {
   if (png.status === 0) console.log(shown(out.replace(/\.pdf$/, '.png')));
 }
 
-function buildSite() {
+async function buildSite() {
   const pdf = compile(cv, at('dist', 'public'));
   if (!existsSync(fingerprintFile) || readFileSync(fingerprintFile, 'utf8').trim() !== fingerprint()) {
-    throw new Error('The link preview card or the icon no longer matches the content. Run: node build.mjs images');
+    throw new Error('The icons no longer match the name or the accent colour. Run: node build.mjs images');
   }
+  // Loaded here, so that the other targets work without npm install.
+  const { card, size } = await import('./layouts/card.mjs').catch((e) => {
+    throw e.code === 'ERR_MODULE_NOT_FOUND' ? new Error('The link preview card needs MuPDF. Run: npm install') : e;
+  });
+  const picture = card(readFileSync(pdf));
+  // The address of the card changes with the picture, so that a site which kept the former
+  // picture fetches the new one.
+  const version = createHash('sha256').update(picture).digest('hex').slice(0, 8);
   const out = at('site');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out);
@@ -71,10 +80,11 @@ function buildSite() {
   copyFileSync(pdf, join(out, FORMER_PDF_NAME));
   cpSync(at('assets', 'logos'), join(out, 'logos'), { recursive: true });
   cpSync(at('assets', 'fonts'), join(out, 'fonts'), { recursive: true });
-  for (const f of ['og.png', 'favicon.png', 'apple-touch-icon.png']) copyFileSync(at('assets', 'web', f), join(out, f));
+  for (const f of ['favicon.png', 'apple-touch-icon.png']) copyFileSync(at('assets', 'web', f), join(out, f));
   copyFileSync(at('assets', 'photo.jpg'), join(out, 'photo.jpg'));
-  writeFileSync(join(out, 'index.html'), page(cv, { pdf: PDF_NAME }));
-  console.log(`${shown(out)}/  index.html, ${PDF_NAME}`);
+  writeFileSync(join(out, 'og.png'), picture);
+  writeFileSync(join(out, 'index.html'), page(cv, { pdf: PDF_NAME, card: { path: `og.png?v=${version}`, ...size } }));
+  console.log(`${shown(out)}/  index.html, ${PDF_NAME}, og.png`);
 }
 
 function buildImages() {
@@ -83,15 +93,13 @@ function buildImages() {
   const work = at('dist', 'images');
   mkdirSync(work, { recursive: true });
   mkdirSync(at('assets', 'web'), { recursive: true });
-  cpSync(at('assets', 'logos'), join(work, 'logos'), { recursive: true });
   cpSync(at('assets', 'fonts'), join(work, 'fonts'), { recursive: true });
-  const [cardPage, tabIcon, phoneIcon] = picturePages();
+  const [tabIcon, phoneIcon] = iconPages();
   const shots = [
-    ['og.png', cardPage, 1200, 630],
-    ['favicon.png', tabIcon, 96, 96],
-    ['apple-touch-icon.png', phoneIcon, 180, 180],
+    ['favicon.png', tabIcon, 96],
+    ['apple-touch-icon.png', phoneIcon, 180],
   ];
-  for (const [name, html, width, height] of shots) {
+  for (const [name, html, width] of shots) {
     const source = join(work, name.replace(/\.png$/, '.html'));
     writeFileSync(source, html);
     const run = spawnSync(
@@ -103,7 +111,7 @@ function buildImages() {
         '--force-device-scale-factor=1',
         '--default-background-color=00000000',
         `--user-data-dir=${join(work, 'chrome-profile')}`,
-        `--window-size=${width},${height}`,
+        `--window-size=${width},${width}`,
         '--virtual-time-budget=4000',
         `--screenshot=${at('assets', 'web', name)}`,
         pathToFileURL(source).href,
@@ -120,7 +128,7 @@ const targets = { pdf: buildPdf, site: buildSite, images: buildImages };
 const target = process.argv[2] || 'pdf';
 try {
   if (!targets[target]) throw new Error(`Unknown target "${target}". Use one of: ${Object.keys(targets).join(', ')}`);
-  targets[target]();
+  await targets[target]();
 } catch (e) {
   console.error(e.message);
   process.exitCode = 1;
