@@ -238,7 +238,7 @@ export const page = (cv, { pdf }) => {
     <ul class="contact">
       ${contact(cv)}
     </ul>
-    <a class="pdf" href="${esc(pdf)}" download>${icons.download}Download PDF</a>
+    <a class="pdf" href="${esc(pdf)}" target="_blank" rel="noopener">${icons.file}Open PDF</a>
   </div>
 </header>
 <main class="cols">
