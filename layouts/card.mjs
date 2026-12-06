@@ -8,7 +8,7 @@ const frame = (css, body) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <style>
-@font-face { font-family: "Lato"; font-weight: 700; src: url("fonts/lato-700.woff2") format("woff2"); }
+@font-face { font-family: "CV Sans"; font-weight: 700; src: url("fonts/cv-sans-700.woff2") format("woff2"); }
 @font-face { font-family: "Roboto Slab"; font-weight: 700; src: url("fonts/roboto-slab-700.woff2") format("woff2"); }
 html, body { margin: 0; height: 100%; }
 ${css}
@@ -22,7 +22,7 @@ ${css}
 export const card = (cv) =>
   frame(
     `
-body { box-sizing: border-box; padding: 84px 88px 76px; background: #fff; color: #${theme.ink}; font: 700 34px/1.2 Lato, sans-serif; display: flex; flex-direction: column; }
+body { box-sizing: border-box; padding: 84px 88px 76px; background: #fff; color: #${theme.ink}; font: 700 34px/1.2 "CV Sans", sans-serif; display: flex; flex-direction: column; }
 h1 { margin: 0; font: 700 96px/1.05 "Roboto Slab", serif; letter-spacing: -.01em; }
 .tagline { margin: 26px 0 0; font-size: 44px; color: #${theme.accent}; }
 .rule { margin-top: 40px; height: 5px; background: #${theme.accent}; }
