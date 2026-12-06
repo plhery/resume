@@ -1,0 +1,32 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      # Tectonic downloads the LaTeX packages and fonts it needs the first time.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/tectonic
+          key: tectonic-${{ hashFiles('scripts/build-site.sh', 'lib/tex.mjs', 'layouts/pdf.mjs') }}
+          restore-keys: tectonic-
+      # The same script that Cloudflare Pages runs to publish the site.
+      - name: Build the page and the PDF
+        run: sh scripts/build-site.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site
+          if-no-files-found: error
