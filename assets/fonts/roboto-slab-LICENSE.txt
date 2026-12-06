@@ -1,3 +1,8 @@
+roboto-slab-700.woff2 is a subset of Roboto Slab Bold, version 1.100263 (font data copyright
+Google 2013), made by scripts/make-fonts.py. It was changed from the original file in this way:
+only the Latin characters, kerning and the standard ligatures are kept, and it is compressed as
+WOFF2. It is licensed under the Apache License, Version 2.0, copied below.
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
