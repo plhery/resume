@@ -24,7 +24,13 @@ Needs Node.js and [Tectonic](https://tectonic-typesetting.github.io)
 The build stops if the CV no longer fits on one page, or if the link preview card is
 older than the content it shows.
 
-GitHub Actions runs `npm run site` on every push and keeps the result as an artifact.
+## Publishing
+
+Cloudflare Pages builds every push with `sh scripts/build-site.sh` and serves `site/`:
+`main` at cv.plhery.com, any other branch at a preview address. The script fetches
+Tectonic first, since the build machine has none. GitHub Actions runs the same script on
+every push, as a check, and keeps the result as an artifact. Both take the Node.js
+version from `.node-version`.
 
 ## Private details
 

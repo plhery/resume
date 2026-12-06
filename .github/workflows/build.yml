@@ -7,10 +7,6 @@ on:
 permissions:
   contents: read
 
-env:
-  TECTONIC_VERSION: 0.17.0
-  TECTONIC_SHA256: 8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7
-
 jobs:
   site:
     runs-on: ubuntu-latest
@@ -18,24 +14,17 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version-file: .node-version
           package-manager-cache: false
-      - name: Install Tectonic
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/tectonic.tar.gz" "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/tectonic-${TECTONIC_VERSION}-x86_64-unknown-linux-musl.tar.gz"
-          echo "${TECTONIC_SHA256}  $RUNNER_TEMP/tectonic.tar.gz" | sha256sum --check
-          mkdir -p "$HOME/.local/bin"
-          tar -xzf "$RUNNER_TEMP/tectonic.tar.gz" -C "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          echo "TECTONIC_CACHE_DIR=$HOME/.cache/tectonic" >> "$GITHUB_ENV"
       # Tectonic downloads the LaTeX packages and fonts it needs the first time.
       - uses: actions/cache@v6
         with:
           path: ~/.cache/tectonic
-          key: tectonic-${{ env.TECTONIC_VERSION }}-${{ hashFiles('lib/tex.mjs', 'layouts/pdf.mjs') }}
-          restore-keys: tectonic-${{ env.TECTONIC_VERSION }}-
+          key: tectonic-${{ hashFiles('scripts/build-site.sh', 'lib/tex.mjs', 'layouts/pdf.mjs') }}
+          restore-keys: tectonic-
+      # The same script that Cloudflare Pages runs to publish the site.
       - name: Build the page and the PDF
-        run: node build.mjs site
+        run: sh scripts/build-site.sh
       - uses: actions/upload-artifact@v7
         with:
           name: site
