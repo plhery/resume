@@ -1,0 +1,10 @@
+{
+  "name": "cv",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pdf": "node build.mjs pdf",
+    "site": "node build.mjs site",
+    "images": "node build.mjs images"
+  }
+}
