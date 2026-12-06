@@ -7,15 +7,22 @@ import { theme } from '../lib/theme.mjs';
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ESC[c]);
 
-// Renders the inline markup of content.mjs. Names and figures are both bold; a figure
-// also stays on one line. A link looks like the text around it and is underlined on hover;
-// [[text]](url) is the one that is always underlined.
+// Marks hyphenated words such as "drop-offs" in a piece of HTML, so that a line does not
+// end on "drop-" where the screen is wide enough. Tags, and the addresses in them, are left alone.
+const whole = (html) =>
+  html.replace(/(<[^>]*>)|[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu, (word, tag) => tag ?? `<span class="nb">${word}</span>`);
+
+// Renders the inline markup of content.mjs. Names and figures are both bold; a figure also
+// stays on one line where the screen is wide enough. A link looks like the text around it
+// and is underlined on hover; [[text]](url) is the one that is always underlined.
 const inline = (s) =>
-  esc(s)
-    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/==(.+?)==/g, '<b class="fig">$1</b>')
-    .replace(/\[\[(.+?)\]\]\((.+?)\)/g, '<a class="shown" href="$2">$1</a>')
-    .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>');
+  whole(
+    esc(s)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/==(.+?)==/g, '<b class="fig">$1</b>')
+      .replace(/\[\[(.+?)\]\]\((.+?)\)/g, '<a class="shown" href="$2">$1</a>')
+      .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>'),
+  );
 
 const link = (url, text) => (url ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
 
@@ -63,31 +70,36 @@ const contact = (cv) =>
     .join('\n      ');
 
 const css = `
-@font-face { font-family: "Lato"; font-weight: 400; font-display: swap; src: url("fonts/lato-400.woff2") format("woff2"); }
-@font-face { font-family: "Lato"; font-weight: 700; font-display: swap; src: url("fonts/lato-700.woff2") format("woff2"); }
+@font-face { font-family: "CV Sans"; font-weight: 400; font-display: swap; src: url("fonts/cv-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "CV Sans"; font-weight: 700; font-display: swap; src: url("fonts/cv-sans-700.woff2") format("woff2"); }
 @font-face { font-family: "Roboto Slab"; font-weight: 700; font-display: swap; src: url("fonts/roboto-slab-700.woff2") format("woff2"); }
 
 :root { --accent: #${theme.accent}; --ink: #${theme.ink}; --soft: #${theme.soft}; --line: #${theme.rule}; --bg: #fff; color-scheme: only light; }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 Lato, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+/* The sizes and the leading follow the PDF's type scale (body 1, dates .875, summary 1.05,
+   employer 1.2, tagline 1.3, section heading 1.33, name 3), with a little more air between
+   lines for a screen. The text is drawn at its true weight: macOS thickens it otherwise. */
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.4 "CV Sans", Lato, "Helvetica Neue", Helvetica, Arial, sans-serif; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+p, li { text-wrap: pretty; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; font-size: inherit; font-weight: inherit; }
 ul { list-style: none; }
 b { font-weight: 700; }
-.fig { white-space: nowrap; }
+.shown { white-space: nowrap; }
 a { color: inherit; text-decoration: none; }
 a:hover, a.shown { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .2em; }
 a.shown:hover { text-decoration-thickness: 2px; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .ico { width: 1em; height: 1em; flex: none; }
 
-.page { max-width: 70rem; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
+/* 64rem gives the two columns the PDF's proportions: about 65 characters a line in the experience. */
+.page { max-width: 64rem; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
 
 /* The header: on a phone the portrait sits above the name; from 40rem it moves to the right of it. */
 .photo { display: block; width: 5.5rem; height: 5.5rem; margin-bottom: 1.1rem; border-radius: 50%; object-fit: cover; }
-h1 { font: 700 2.25rem/1.1 "Roboto Slab", Rockwell, Georgia, serif; letter-spacing: -.01em; }
-.tagline { margin-top: .55rem; font-size: 1.15rem; line-height: 1.3; font-weight: 700; color: var(--accent); }
-.summary { margin-top: .9rem; max-width: 43rem; font-size: 1.0625rem; text-wrap: pretty; }
+h1 { font: 700 2.25rem/1.1 "Roboto Slab", Rockwell, Georgia, serif; }
+.tagline { margin-top: .5rem; font-size: 1.15rem; line-height: 1.3; font-weight: 700; color: var(--accent); }
+.summary { margin-top: .85rem; max-width: 41rem; font-size: 1.05rem; line-height: 1.46; }
 .reach { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; }
 .contact { display: flex; flex-wrap: wrap; gap: .45rem 1.6rem; font-size: .95rem; }
 .contact li { display: flex; align-items: center; gap: .45rem; }
@@ -99,7 +111,7 @@ h1 { font: 700 2.25rem/1.1 "Roboto Slab", Rockwell, Georgia, serif; letter-spaci
 .cols { margin-top: 2.25rem; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2.25rem; }
 section { margin-bottom: 2.25rem; }
 section:last-child { margin-bottom: 0; }
-h2 { margin-bottom: 1.1rem; padding-bottom: .4rem; border-bottom: 2px solid var(--accent); font: 700 1.3rem/1.25 "Roboto Slab", Rockwell, Georgia, serif; color: var(--accent); }
+h2 { margin-bottom: 1rem; padding-bottom: .35rem; border-bottom: 2px solid var(--accent); font: 700 1.33rem/1.25 "Roboto Slab", Rockwell, Georgia, serif; color: var(--accent); }
 
 /* A job: the logo, the heading beside it and the text. On a phone the text runs under the logo, full width. */
 .job { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: .85rem; margin-top: 1.5rem; }
@@ -109,31 +121,33 @@ h2 + .job { margin-top: 0; }
 .head h3 span { font-weight: 400; }
 .role { font-weight: 700; color: var(--accent); }
 .role span { font-weight: 400; color: var(--ink); }
-.dates { font-size: .9rem; color: var(--soft); white-space: nowrap; }
-.body { grid-column: 1 / -1; margin-top: .65rem; }
-.when { margin-top: .7rem; font-weight: 700; }
+.dates { font-size: .875em; color: var(--soft); white-space: nowrap; }
+.body { grid-column: 1 / -1; margin-top: .6rem; }
+.when { margin-top: .6rem; font-weight: 700; }
 .when:first-child { margin-top: 0; }
-.dots li { position: relative; margin-top: .25rem; padding-left: 1.05rem; }
-.dots li::before { content: ""; position: absolute; left: .15rem; top: .57em; width: .36rem; height: .36rem; border-radius: 50%; background: var(--accent); }
-.also { margin-top: .6rem; color: var(--soft); }
+.dots li { position: relative; margin-top: .12rem; padding-left: 1.05rem; }
+.dots li::before { content: ""; position: absolute; left: .22rem; top: .59em; width: .3rem; height: .3rem; border-radius: 50%; background: var(--accent); }
+.also { margin-top: .5rem; color: var(--soft); }
 
 /* Smaller rows: internships, the school, side projects and contests. Name and dates share a line. */
 .job.small { margin-top: 1.15rem; }
 .job.small .logo { width: 1.9rem; height: 1.9rem; margin-left: .6rem; border-radius: .35rem; }
 .job.small .head, .item .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1rem; }
 .job.small .head { align-self: center; }
-.job.small h3, .item h3 { font-size: 1rem; line-height: 1.5; }
+.job.small h3, .item h3 { font-size: 1em; line-height: inherit; }
 .job.small .body { margin-top: .35rem; }
-.item { margin-top: .9rem; }
+.item { margin-top: .8rem; }
 h2 + .item { margin-top: 0; }
 .skills p { margin-top: .4rem; }
 .skills p:first-of-type { margin-top: 0; }
 .skills b { margin-right: .5rem; }
 
 @media (min-width: 34rem) {
+  /* A figure and a hyphenated word stay on one line, except on a phone, where that leaves lines too short. */
+  .fig, .nb { white-space: nowrap; }
   .job { grid-template-rows: auto 1fr; }
   .mark { grid-row: 1 / span 2; }
-  .job .body { grid-column: 2; margin-top: .3rem; }
+  .job .body { grid-column: 2; margin-top: .25rem; }
   .job.small .body { margin-top: 0; }
   .job.small .head { align-self: auto; }
   .job:not(.small) .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "org dates" "role role"; column-gap: 1rem; align-items: baseline; }
@@ -144,7 +158,7 @@ h2 + .item { margin-top: 0; }
 @media (min-width: 40rem) {
   .page { padding: 3rem 2.5rem 4rem; }
   h1 { font-size: 3rem; }
-  .tagline { font-size: 1.25rem; }
+  .tagline { font-size: 1.3rem; }
   .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2.5rem; }
   .photo { grid-column: 2; grid-row: 1; width: 8rem; height: 8rem; margin: .25rem 0 0; }
   .intro { grid-column: 1; grid-row: 1; }
@@ -157,6 +171,8 @@ h2 + .item { margin-top: 0; }
 }
 @media (min-width: 62rem) {
   .cols { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); column-gap: 3.25rem; }
+  /* As in the PDF, the narrow column is set a touch smaller than the experience. */
+  .side { font-size: .95rem; }
 }
 @media print {
   .pdf { display: none; }
@@ -203,8 +219,8 @@ export const page = (cv, { pdf }) => {
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/lato-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/lato-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cv-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cv-sans-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-slab-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>${css}</style>
 <script type="application/ld+json">${JSON.stringify(person).replace(/</g, '\\u003c')}</script>
@@ -222,7 +238,7 @@ export const page = (cv, { pdf }) => {
     <ul class="contact">
       ${contact(cv)}
     </ul>
-    <a class="pdf" href="${esc(pdf)}" download>${icons.download}Download PDF</a>
+    <a class="pdf" href="${esc(pdf)}" target="_blank" rel="noopener">${icons.file}Open PDF</a>
   </div>
 </header>
 <main class="cols">

@@ -45,5 +45,8 @@ The page and the PDF it offers never include it.
 
 ## Fonts
 
-Lato (SIL Open Font License 1.1) and Roboto Slab (Apache License 2.0). The web page
-serves the copies in `assets/fonts/`; the PDF takes them from Tectonic's TeX bundle.
+Lato (SIL Open Font License 1.1) and Roboto Slab (Apache License 2.0). The PDF takes them
+from Tectonic's TeX bundle. The web page serves cut-down copies of those same files from
+`assets/fonts/`, so the page and the PDF show the same letters and spacing. If the PDF
+changes fonts, `uv run scripts/make-fonts.py` makes the copies again. The Lato copies are
+named "CV Sans", because Lato's licence keeps the name for unmodified files.
