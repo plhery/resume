@@ -26,6 +26,7 @@ const FORMER_PDF_NAME = 'Resume Paul-Louis Hery.pdf';
 function compile(data, dir) {
   mkdirSync(dir, { recursive: true });
   cpSync(at('assets', 'logos'), join(dir, 'logos'), { recursive: true });
+  copyFileSync(at('assets', 'photo.jpg'), join(dir, 'photo.jpg'));
   writeFileSync(join(dir, 'cv.tex'), tex(data));
   const run = spawnSync('tectonic', ['-X', 'compile', join(dir, 'cv.tex'), '--outdir', dir, '--keep-logs'], { encoding: 'utf8' });
   if (run.error) throw new Error(`Tectonic did not start (${run.error.code}). Install it with: brew install tectonic`);
@@ -71,6 +72,7 @@ function buildSite() {
   cpSync(at('assets', 'logos'), join(out, 'logos'), { recursive: true });
   cpSync(at('assets', 'fonts'), join(out, 'fonts'), { recursive: true });
   for (const f of ['og.png', 'favicon.png', 'apple-touch-icon.png']) copyFileSync(at('assets', 'web', f), join(out, f));
+  copyFileSync(at('assets', 'photo.jpg'), join(out, 'photo.jpg'));
   writeFileSync(join(out, 'index.html'), page(cv, { pdf: PDF_NAME }));
   console.log(`${shown(out)}/  index.html, ${PDF_NAME}`);
 }

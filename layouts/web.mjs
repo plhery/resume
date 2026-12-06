@@ -8,15 +8,16 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ESC[c]);
 
 // Renders the inline markup of content.mjs. Names and figures are both bold; a figure
-// also stays on one line.
+// also stays on one line. A link looks like the text around it and is underlined on hover;
+// [[text]](url) is the one that is always underlined.
 const inline = (s) =>
   esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/==(.+?)==/g, '<b class="fig">$1</b>')
+    .replace(/\[\[(.+?)\]\]\((.+?)\)/g, '<a class="shown" href="$2">$1</a>')
     .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>');
 
-// A link that only shows as one on hover: an employer's name, next to text links that are underlined.
-const quiet = (url, text) => (url ? `<a class="quiet" href="${esc(url)}">${esc(text)}</a>` : esc(text));
+const link = (url, text) => (url ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
 
 // The logo repeats the link on the name beside it, so it is skipped by keyboards and screen readers.
 const mark = (o) =>
@@ -28,7 +29,7 @@ const job = (w) => `
 <article class="job">
   ${mark(w)}
   <div class="head">
-    <h3>${quiet(w.url, w.org)}${w.unit ? `<span>, ${quiet(w.unitUrl, w.unit)}</span>` : ''}</h3>
+    <h3>${link(w.url, w.org)}${w.unit ? `<span>, ${link(w.unitUrl, w.unit)}</span>` : ''}</h3>
     <p class="role">${esc(w.role)}${w.datesNote ? ` <span>(${esc(w.datesNote)})</span>` : ''}</p>
     <p class="dates">${esc(w.place)}, ${esc(w.dates)}</p>
   </div>
@@ -59,7 +60,7 @@ const contact = (cv) =>
     ['linkedin', `<a href="${esc(cv.links[2].url)}">${esc(cv.links[2].label)}</a>`],
   ]
     .map(([icon, html]) => `<li>${icons[icon]}${html}</li>`)
-    .join('\n    ');
+    .join('\n      ');
 
 const css = `
 @font-face { font-family: "Lato"; font-weight: 400; font-display: swap; src: url("fonts/lato-400.woff2") format("woff2"); }
@@ -74,24 +75,25 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; font-size: inherit; font-weight: inhe
 ul { list-style: none; }
 b { font-weight: 700; }
 .fig { white-space: nowrap; }
-a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .2em; }
-a:hover { text-decoration-thickness: 2px; }
-a.quiet, a.mark { text-decoration: none; }
-a.quiet:hover { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
+a { color: inherit; text-decoration: none; }
+a:hover, a.shown { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a.shown:hover { text-decoration-thickness: 2px; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .ico { width: 1em; height: 1em; flex: none; }
 
 .page { max-width: 70rem; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
 
-.top { position: relative; }
+/* The header: on a phone the portrait sits above the name; from 40rem it moves to the right of it. */
+.photo { display: block; width: 5.5rem; height: 5.5rem; margin-bottom: 1.1rem; border-radius: 50%; object-fit: cover; }
 h1 { font: 700 2.25rem/1.1 "Roboto Slab", Rockwell, Georgia, serif; letter-spacing: -.01em; }
 .tagline { margin-top: .55rem; font-size: 1.15rem; line-height: 1.3; font-weight: 700; color: var(--accent); }
-.summary { margin-top: .9rem; max-width: 43rem; font-size: 1.0625rem; }
-.contact { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .45rem 1.6rem; font-size: .95rem; }
+.summary { margin-top: .9rem; max-width: 43rem; font-size: 1.0625rem; text-wrap: pretty; }
+.reach { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; }
+.contact { display: flex; flex-wrap: wrap; gap: .45rem 1.6rem; font-size: .95rem; }
 .contact li { display: flex; align-items: center; gap: .45rem; }
 .contact .ico { color: var(--accent); }
-.pdf { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.25rem; padding: .6rem 1rem; border-radius: .4rem; background: var(--accent); color: #fff; font-weight: 700; line-height: 1.25; text-decoration: none; }
-.pdf:hover { filter: brightness(.88); }
+.pdf { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-radius: .4rem; background: var(--accent); color: #fff; font-weight: 700; line-height: 1.25; text-decoration: none; }
+.pdf:hover { filter: brightness(.88); text-decoration: none; }
 .pdf:focus-visible { outline-offset: 3px; border-radius: .4rem; }
 
 .cols { margin-top: 2.25rem; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2.25rem; }
@@ -143,7 +145,10 @@ h2 + .item { margin-top: 0; }
   .page { padding: 3rem 2.5rem 4rem; }
   h1 { font-size: 3rem; }
   .tagline { font-size: 1.25rem; }
-  .pdf { position: absolute; top: .45rem; right: 0; margin-top: 0; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2.5rem; }
+  .photo { grid-column: 2; grid-row: 1; width: 8rem; height: 8rem; margin: .25rem 0 0; }
+  .intro { grid-column: 1; grid-row: 1; }
+  .reach { grid-column: 1 / -1; }
 }
 /* Between a phone and a laptop the short sections sit side by side under the experience. */
 @media (min-width: 40rem) and (max-width: 61.99rem) {
@@ -174,6 +179,7 @@ export const page = (cv, { pdf }) => {
     alumniOf: { '@type': 'CollegeOrUniversity', name: cv.education[0].school },
     address: { '@type': 'PostalAddress', addressLocality: city, addressCountry: country },
     url,
+    image: `${url}photo.jpg`,
     sameAs: cv.links.slice(1).map((l) => l.url),
   };
 
@@ -206,30 +212,35 @@ export const page = (cv, { pdf }) => {
 <body>
 <div class="page">
 <header class="top">
-  <h1>${esc(cv.name)}</h1>
-  <p class="tagline">${esc(cv.tagline)}</p>
-  <p class="summary">${inline(cv.summary)}</p>
-  <ul class="contact">
-    ${contact(cv)}
-  </ul>
-  <a class="pdf" href="${esc(pdf)}" download>${icons.download}Download PDF</a>
+  <img class="photo" src="photo.jpg" alt="Portrait of ${esc(cv.name)}" width="520" height="520">
+  <div class="intro">
+    <h1>${esc(cv.name)}</h1>
+    <p class="tagline">${esc(cv.tagline)}</p>
+    <p class="summary">${inline(cv.summary)}</p>
+  </div>
+  <div class="reach">
+    <ul class="contact">
+      ${contact(cv)}
+    </ul>
+    <a class="pdf" href="${esc(pdf)}" download>${icons.download}Download PDF</a>
+  </div>
 </header>
 <main class="cols">
 <div>
 <section>
 <h2>Experience</h2>
 ${cv.work.map(job).join('')}
-${cv.internships.map((i) => row(i, `${quiet(i.url, i.org)}<span>, intern</span>`, `${i.place}, ${i.dates}`, i.text)).join('')}
+${cv.internships.map((i) => row(i, `${link(i.url, i.org)}<span>, intern</span>`, `${i.place}, ${i.dates}`, i.text)).join('')}
 </section>
 <section>
 <h2>Education</h2>
-${cv.education.map((e) => row(e, quiet(e.url, e.school), e.dates, e.degree)).join('')}
+${cv.education.map((e) => row(e, link(e.url, e.school), e.dates, e.degree)).join('')}
 </section>
 </div>
 <div class="side">
 <section>
 <h2>Side projects and open source</h2>
-${cv.projects.map((p) => item(`<a href="${esc(p.url)}">${esc(p.name)}</a>`, p.dates, inline(p.text))).join('\n')}
+${cv.projects.map((p) => item(link(p.url, p.name), p.dates, inline(p.text))).join('\n')}
 </section>
 <section>
 <h2>Programming contests</h2>

@@ -7,6 +7,8 @@ one-page PDF and to a web page that reads well on a phone.
 - `layouts/pdf.mjs` is the PDF, in LaTeX. `layouts/web.mjs` is the web page.
   `layouts/card.mjs` draws the link preview card and the icon.
 - `lib/` holds the LaTeX building blocks, the icons and the colours both layouts share.
+- `assets/` holds the portrait, the employer logos, the web fonts and the pictures that
+  `npm run images` makes.
 
 ## Build
 

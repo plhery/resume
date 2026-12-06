@@ -1,4 +1,4 @@
-// The PDF (LaTeX): two columns under a plain header, one accent colour, employer logos.
+// The PDF (LaTeX): two columns under a header with a portrait, one accent colour, employer logos.
 // Experience and education take the wide column; everything else sits in the narrow one.
 // The two columns are boxes that cannot break, so the CV has to fit on one page.
 import {
@@ -14,6 +14,10 @@ import {
   skillRows,
 } from '../lib/tex.mjs';
 import { theme } from '../lib/theme.mjs';
+
+// The diameter of the portrait, top right of the header. The text beside it stays 5mm clear
+// of it, which is what lets the summary fit on three lines.
+const PHOTO = '26mm';
 
 export const tex = (cv) => {
   const contact = contactRows(cv)
@@ -38,11 +42,14 @@ export const tex = (cv) => {
 \newcommand{\when}[2]{\vspace{.9mm}{\bfseries #1, #2\par}}
 
 \begin{document}\body\color{ink}\raggedright
+\noindent\begin{minipage}[t]{\dimexpr\linewidth-${PHOTO}-5mm\relax}\vspace{0pt}\raggedright
 {\slab\bfseries\fontsize{27}{29}\selectfont ${t(cv.name)}\par}
 \vspace{2mm}
 {\fontsize{11.6}{14}\selectfont\bfseries\color{accent}${t(cv.tagline)}\par}
 \vspace{2.6mm}
 {\fontsize{9.4}{12.8}\selectfont ${ti(cv.summary)}\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{${PHOTO}}\vspace{0pt}\photo{photo}{${PHOTO}}\end{minipage}\par
 \vspace{2.6mm}
 {\sm
 ${contact}\par}

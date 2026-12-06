@@ -1,6 +1,8 @@
 // Single source of truth for the CV. The PDF and the web page both render from this.
 // Inline markup: **name** for a product or feature, ==figure== for a number a skimmer
-// should catch, [text](url) for links. A name or a figure may wrap a link.
+// should catch, [text](url) for a link. Links are clickable but look like the text around
+// them; [[text]](url) is the exception, underlined to invite a click. A name or a figure
+// may wrap a link.
 import { existsSync, readFileSync } from 'node:fs';
 
 // Everything written here is public: it is in the repository, on the web page and in the
@@ -68,7 +70,7 @@ export const cv = {
       role: 'Software Engineer and Tech Lead, Password Changer',
       dates: 'Nov 2019 – Jun 2022',
       items: [
-        'Tech lead of the team that relaunched **Password Changer**: one click changes a password on a website, by automating a browser on the user’s computer, Android phone or iPhone. [Covered by The Verge](https://www.theverge.com/2021/3/11/22320467/dashlane-one-click-password-changer-autofill-machine-learning).',
+        'Tech lead of the team that relaunched **Password Changer**: one click changes a password on a website, by automating a browser on the user’s computer, Android phone or iPhone. [[Covered by The Verge]](https://www.theverge.com/2021/3/11/22320467/dashlane-one-click-password-changer-autofill-machine-learning).',
         'Built on Dashlane’s machine-learning semantic engine to handle as many sites as possible. Earlier: R&D on that engine’s form detection, then in-browser interactions.',
       ],
     },
@@ -111,7 +113,7 @@ export const cv = {
       logo: 'calldesk',
       place: 'Paris',
       dates: 'Jun – Sep 2016',
-      text: 'Improved the AI of a virtual phone agent at a growing start-up: mined past calls for statistics to tune it, and cut its latency by ==1 second==.',
+      text: 'Improved the AI of a virtual phone agent at a growing start-up: for instance, found ways to cut each turn’s latency by ==1 second==.',
     },
   ],
 
@@ -189,4 +191,5 @@ export const plain = (s) =>
   String(s)
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/==(.+?)==/g, '$1')
+    .replace(/\[\[(.+?)\]\]\((.+?)\)/g, '$1')
     .replace(/\[(.+?)\]\((.+?)\)/g, '$1');
