@@ -140,7 +140,7 @@ export const cv = {
       name: 'Peek',
       url: 'https://peektracker.com',
       dates: '2026',
-      text: 'New open-source parcel tracker. ==2,000 daily users==, growing 30% each week.',
+      text: 'New open-source parcel tracker. ==2,000 daily users==, growing 40% a week.',
     },
     {
       name: 'Uzzy.me',
