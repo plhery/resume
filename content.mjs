@@ -37,7 +37,7 @@ export const cv = {
           when: '2026',
           what: 'AI feedback and editing',
           items: [
-            'Launched **[Get Feedback](https://www.youtube.com/watch?v=3CdBKNyUL40)** in the YouTube mobile app: AI feedback on a Short before it is published. ==10K+ creators a day==, ==90%+ thumbs-up==.',
+            'Launched **[Get Feedback](https://www.youtube.com/watch?v=3CdBKNyUL40)** in the YouTube mobile app: AI feedback on a Short before it is published. ==10K+ creators a day==, ==96% thumbs-up==.',
             'Built agentic improvements into **[Ask Studio](https://support.google.com/youtube/answer/16291691)**, which uses audience drop-offs in past videos to improve new ones.',
             'Helped get **Smart Drafts**, a pre-publish video workspace, ready for launch. Now on AI video editing.',
           ],
@@ -140,7 +140,7 @@ export const cv = {
       name: 'Peek',
       url: 'https://peektracker.com',
       dates: '2026',
-      text: 'Open-source, AI-ready parcel tracker. ==2,000 daily users==, growing 40% each week.',
+      text: 'Open-source, AI-ready parcel tracker. ==20K+ weekly users== two months after launch.',
     },
     {
       name: 'Uzzy.me',
